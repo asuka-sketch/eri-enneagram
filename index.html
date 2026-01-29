@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>あなたの強みと価値観を知るエニアグラム診断 | エニアグラムコーチング</title>
+    <meta name="description" content="大手企業も導入するエニアグラム心理学で、あなたの本当の強みと価値観を見つけませんか？個人から組織の課題まで、本質から解決へ導きます。">
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (for JSX) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff', // 背景: 非常に淡いベビーブルー (Sky-50)
+                            100: '#e0f2fe', // 背景アクセント: 淡いブルー (Sky-100)
+                            200: '#bae6fd', // 境界線: ベビーブルー (Sky-200)
+                            300: '#7dd3fc', // 装飾: 明るい水色 (Sky-300)
+                            400: '#64748b', // 本文: 青みグレー (Slate-500)
+                            500: '#475569', // 本文濃いめ (Slate-600)
+                            600: '#334155', // 見出し (Slate-700)
+                            800: '#0c4a6e', // 強調・ボタン: 深い海の色 (Sky-900)
+                            text: '#0f172a', // 基本テキスト (Slate-900)
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'serif'], // 英語見出し用
+                    },
+                    letterSpacing: {
+                        widest: '.2em',
+                    },
+                    backgroundImage: {
+                        // 海辺の朝、光、ジャーナリングをイメージした画像
+                        'hero-pattern': "linear-gradient(to bottom, rgba(240, 249, 255, 0.4), rgba(240, 249, 255, 0.95)), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80')",
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* カスタムCSS */
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #fdfdfd;
+            color: #475569;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* アニメーション用クラス */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .fade-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 遅延表示用 */
+        .delay-100 { transition-delay: 0.1s; }
+        .delay-200 { transition-delay: 0.2s; }
+        .delay-300 { transition-delay: 0.3s; }
+        .delay-500 { transition-delay: 0.5s; }
+
+        /* ホバーエフェクト */
+        .hover-lift {
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px -10px rgba(12, 74, 110, 0.1); /* 影の色を青系に */
+        }
+        
+        /* 透過背景 */
+        .glass {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* 水彩のような滲み装飾 */
+        .water-mark {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: -1;
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // フック: スクロールアニメーション
+        const useScrollReveal = () => {
+            React.useEffect(() => {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                        }
+                    });
+                }, { threshold: 0.1 });
+
+                document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
+                return () => observer.disconnect();
+            }, []);
+        };
+
+        // Header Component
+        const Header = () => {
+            const [isScrolled, setIsScrolled] = React.useState(false);
+            const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+
+            React.useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const scrollTo = (id) => {
+                setIsMenuOpen(false);
+                const el = document.getElementById(id);
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+            };
+
+            return (
+                <header className={`fixed top-0 w-full z-50 transition-all duration-700 ${isScrolled ? 'bg-white/80 backdrop-blur-md shadow-sm py-3' : 'bg-transparent py-6'}`}>
+                    <div className="container mx-auto px-6 flex justify-between items-center">
+                        <h1 className="text-xl md:text-2xl font-light tracking-widest text-brand-800 cursor-pointer" onClick={() => window.scrollTo({top:0, behavior:'smooth'})}>
+                            Eri Enneagram<span className="text-brand-300">.</span>
+                        </h1>
+                        
+                        {/* Desktop Menu */}
+                        <nav className="hidden md:flex items-center space-x-10">
+                            {['About', 'Features', 'Testimonials', 'FAQ'].map((item) => (
+                                <button key={item} onClick={() => scrollTo(item.toLowerCase())} className="text-sm tracking-wider text-brand-500 hover:text-brand-300 transition-colors font-light">
+                                    {item}
+                                </button>
+                            ))}
+                            <button onClick={() => scrollTo('contact')} className="bg-brand-800 text-white px-8 py-2.5 rounded-full text-sm tracking-wider hover:bg-brand-600 transition-colors shadow-lg shadow-brand-200/50 opacity-90 hover:opacity-100">
+                                問い合わせてみる
+                            </button>
+                        </nav>
+
+                        {/* Mobile Menu Button */}
+                        <button className="md:hidden text-brand-800" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+                            <i className={`fas ${isMenuOpen ? 'fa-times' : 'fa-bars'} text-xl`}></i>
+                        </button>
+                    </div>
+
+                    {/* Mobile Menu Overlay */}
+                    <div className={`fixed inset-0 bg-white/95 backdrop-blur-sm z-40 flex flex-col items-center justify-center space-y-8 transition-transform duration-500 md:hidden ${isMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                        {['About', 'Features', 'Testimonials', 'FAQ'].map((item) => (
+                            <button key={item} onClick={() => scrollTo(item.toLowerCase())} className="text-xl tracking-widest text-brand-800 font-light">
+                                {item}
+                            </button>
+                        ))}
+                        <button onClick={() => scrollTo('contact')} className="bg-brand-800 text-white px-10 py-3 rounded-full tracking-widest mt-4 shadow-lg shadow-brand-200">
+                            Contact
+                        </button>
+                    </div>
+                </header>
+            );
+        };
+
+        // Hero Component
+        const Hero = () => {
+            return (
+                <section className="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+                    {/* Background */}
+                    <div className="absolute inset-0 z-0 bg-hero-pattern bg-cover bg-center bg-fixed"></div>
+                    
+                    {/* Floating Water Marks (Baby Blue) */}
+                    <div className="water-mark w-96 h-96 bg-brand-200 top-20 left-10 animate-pulse" style={{animationDuration: '8s'}}></div>
+                    <div className="water-mark w-80 h-80 bg-white bottom-20 right-10 animate-pulse" style={{animationDuration: '10s'}}></div>
+
+                    <div className="container mx-auto px-6 relative z-10 text-center">
+                        <p className="text-brand-500 tracking-[0.4em] text-xs md:text-sm mb-8 fade-up font-medium uppercase">
+                            Journaling your inner sea
+                        </p>
+                        <h2 className="text-3xl md:text-5xl lg:text-6xl font-light text-brand-800 leading-tight mb-10 fade-up delay-100">
+                            自分を理解すると、<br/>
+                            人生はもっと<span className="relative inline-block px-2">生きやすく<span className="absolute bottom-1 left-0 w-full h-3 bg-brand-100 -z-10 rounded-full opacity-60"></span></span>なる。
+                        </h2>
+                        <p className="text-brand-600 text-base md:text-lg max-w-2xl mx-auto mb-14 leading-loose fade-up delay-200 font-light">
+                            静かな海辺で心を整えるように。<br/>
+                            大手企業も導入する「エニアグラム心理学」で、<br className="hidden md:block"/>
+                            あなたの本当の強みと価値観を見つけませんか？
+                        </p>
+                        <div className="fade-up delay-300">
+                            <button onClick={() => document.getElementById('contact').scrollIntoView({behavior: 'smooth'})} className="group relative px-10 py-4 bg-white/80 backdrop-blur-sm border border-brand-200 text-brand-800 rounded-full tracking-widest overflow-hidden hover:shadow-xl hover:shadow-brand-100/50 transition-all duration-500">
+                                <span className="relative z-10 group-hover:text-white transition-colors duration-500">問い合わせてみる</span>
+                                <div className="absolute inset-0 bg-brand-800 transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left"></div>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div className="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce opacity-40">
+                        <span className="text-brand-400 text-xs tracking-widest mb-2 block text-center">Scroll</span>
+                        <i className="fas fa-chevron-down text-brand-400"></i>
+                    </div>
+                </section>
+            );
+        };
+
+        // Empathy (About) Component
+        const Empathy = () => {
+            return (
+                <section id="about" className="py-24 md:py-32 bg-white relative overflow-hidden">
+                    {/* Decorative Elements */}
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-brand-50 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl opacity-60"></div>
+
+                    <div className="container mx-auto px-6">
+                        <div className="max-w-4xl mx-auto text-center mb-20 fade-up">
+                            <span className="block text-brand-100 text-6xl md:text-8xl font-serif absolute -top-12 left-1/2 transform -translate-x-1/2 opacity-40 z-0">Worries</span>
+                            <h3 className="text-2xl md:text-3xl font-light text-brand-800 mb-6 relative z-10">
+                                なぜか人間関係で疲れてしまう。<br/>
+                                そんな<span className="text-brand-500 font-normal">「心のモヤ」</span>を抱えていませんか？
+                            </h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-16 items-center">
+                            <div className="order-2 md:order-1 relative fade-up delay-100">
+                                <div className="aspect-[4/5] rounded-tl-[100px] rounded-br-[100px] rounded-tr-sm rounded-bl-sm overflow-hidden relative shadow-2xl shadow-brand-100/50">
+                                    <img src="https://images.unsplash.com/photo-1517842645767-c639042777db?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Journaling" className="w-full h-full object-cover hover:scale-105 transition-transform duration-1000"/>
+                                </div>
+                                {/* 揺れる水玉 */}
+                                <div className="absolute -bottom-8 -left-8 w-24 h-24 bg-brand-100 rounded-full -z-10 animate-pulse opacity-80"></div>
+                            </div>
+                            <div className="order-1 md:order-2 space-y-10 fade-up delay-200">
+                                <ul className="space-y-6">
+                                    {[
+                                        "自分が本当は何をしたいのか、よくわからない",
+                                        "職場の人間関係や家族との距離感に、いつも疲弊してしまう",
+                                        "自分の「強み」の活かし方がわからず、空回りしている気がする",
+                                        "チームメンバーの特性がつかめず、業務効率が上がらない"
+                                    ].map((item, idx) => (
+                                        <li key={idx} className="flex items-start group">
+                                            <span className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-50 flex items-center justify-center text-brand-300 mr-5 mt-0.5 group-hover:bg-brand-100 transition-colors">
+                                                <i className="fas fa-check text-xs"></i>
+                                            </span>
+                                            <span className="text-brand-600 leading-relaxed font-light">{item}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                                <div className="p-8 bg-brand-50/50 rounded-lg border border-brand-50">
+                                    <p className="text-brand-600 leading-loose text-lg font-light">
+                                        その原因は、能力不足ではありません。<br/>
+                                        自分や相手の<strong className="font-medium text-brand-800 border-b border-brand-300">「気質（タイプ）」を知らないだけ</strong>かもしれません。
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Solution Component
+        const Solution = () => {
+            return (
+                <section className="py-32 bg-brand-50 relative overflow-hidden">
+                    {/* Background Pattern */}
+                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+                    <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-white/60 to-transparent"></div>
+
+                    <div className="container mx-auto px-6 relative z-10">
+                        <div className="max-w-3xl mx-auto text-center fade-up">
+                            <h3 className="text-2xl md:text-4xl font-light text-brand-800 mb-10 leading-snug">
+                                9割の悩みは「人間関係」。<br/>
+                                エニアグラムで、その糸を解きほぐします。
+                            </h3>
+                            <p className="text-brand-500 leading-loose mb-16 font-light">
+                                世界的な大企業も導入する信頼性の高い「エニアグラム心理学」を用いて、<br className="hidden md:block"/>
+                                あなたの心を9つのタイプに分類。<br/>
+                                表面的な性格診断ではなく、<br className="hidden md:block"/>
+                                無意識の動機や価値観という<strong className="text-brand-800 font-medium bg-brand-200/40 px-1">「本質」</strong>を深掘りします。
+                            </p>
+                            
+                            <div className="relative">
+                                <div className="absolute inset-0 bg-brand-800 rounded-sm transform translate-x-4 translate-y-4 opacity-5"></div>
+                                <img src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Mindfulness" className="w-full h-64 md:h-96 object-cover rounded-sm shadow-xl opacity-90 relative z-10"/>
+                                <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-brand-800/20 to-transparent z-20 rounded-b-sm pointer-events-none"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Features Component
+        const Features = () => {
+            const features = [
+                {
+                    title: "大手も導入する「確かな理論」",
+                    desc: "感覚だけのアドバイスではなく、体系化された心理学に基づき、悩みの根本原因である「人間関係のズレ」を論理的に解消します。",
+                    icon: "fa-shapes"
+                },
+                {
+                    title: "「本質」深掘りと才能発掘",
+                    desc: "「あなたはこういう人です」で終わらせず、「どうすれば才能が開花するか」まで具体的にコーチング。あなたの取り扱い説明書を作ります。",
+                    icon: "fa-fingerprint"
+                },
+                {
+                    title: "個人から企業研修まで対応",
+                    desc: "個人の人生相談から、組織のマネジメント課題まで。豊富な実績を持つプロフェッショナルが、あなたのペースに伴走します。",
+                    icon: "fa-users"
+                }
+            ];
+
+            return (
+                <section id="features" className="py-24 bg-white">
+                    <div className="container mx-auto px-6">
+                        <div className="text-center mb-20 fade-up">
+                            <p className="text-xs font-serif tracking-[0.2em] text-brand-300 mb-3">FEATURES</p>
+                            <h3 className="text-2xl md:text-3xl font-light text-brand-800">選ばれる3つの理由</h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-3 gap-10">
+                            {features.map((feature, idx) => (
+                                <div key={idx} className="group p-10 border border-brand-100 bg-white hover:bg-brand-50/30 transition-all duration-500 rounded-sm fade-up hover-lift" style={{transitionDelay: `${idx * 100}ms`}}>
+                                    <div className="w-14 h-14 bg-brand-50 text-brand-300 rounded-full flex items-center justify-center mb-8 text-xl group-hover:bg-brand-800 group-hover:text-white transition-colors duration-500 shadow-sm">
+                                        <i className={`fas ${feature.icon}`}></i>
+                                    </div>
+                                    <h4 className="text-lg font-medium text-brand-800 mb-4">{feature.title}</h4>
+                                    <p className="text-sm text-brand-500 leading-loose font-light">{feature.desc}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Testimonials (Dummy)
+        const Testimonials = () => {
+            return (
+                <section id="testimonials" className="py-24 relative overflow-hidden">
+                    {/* Background Half */}
+                    <div className="absolute inset-0 bg-white z-0"></div>
+                    <div className="absolute bottom-0 left-0 w-full h-1/2 bg-brand-50 z-0"></div>
+
+                    <div className="container mx-auto px-6 relative z-10">
+                        <div className="text-center mb-16 fade-up">
+                            <p className="text-xs font-serif tracking-[0.2em] text-brand-300 mb-3">VOICE</p>
+                            <h3 className="text-2xl md:text-3xl font-light text-brand-800">お客様の声</h3>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                            <div className="bg-white p-10 shadow-lg shadow-brand-100/30 rounded-sm fade-up delay-100 border-t-4 border-brand-200">
+                                <div className="text-brand-200 text-4xl font-serif mb-4">"</div>
+                                <p className="text-brand-600 italic mb-8 leading-relaxed font-light text-sm md:text-base">
+                                    もっと早く受ければよかった。夫との関係が劇的に良くなりました。なぜすれ違っていたのか、その理由が手に取るようにわかりました。
+                                </p>
+                                <div className="flex items-center border-t border-brand-50 pt-6">
+                                    <div className="w-12 h-12 bg-brand-100 rounded-full mr-4 overflow-hidden">
+                                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&h=200&q=80" alt="User" className="w-full h-full object-cover opacity-80"/>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium text-brand-800">30代 女性</p>
+                                        <p className="text-xs text-brand-400 mt-1">個人セッション受講</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="bg-white p-10 shadow-lg shadow-brand-100/30 rounded-sm fade-up delay-200 border-t-4 border-brand-200">
+                                <div className="text-brand-200 text-4xl font-serif mb-4">"</div>
+                                <p className="text-brand-600 italic mb-8 leading-relaxed font-light text-sm md:text-base">
+                                    自分がリーダーに向いていないと悩んでいましたが、自分らしいリーダーシップの形が見つかりました。チームの雰囲気も変わりました。
+                                </p>
+                                <div className="flex items-center border-t border-brand-50 pt-6">
+                                    <div className="w-12 h-12 bg-brand-100 rounded-full mr-4 overflow-hidden">
+                                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&h=200&q=80" alt="User" className="w-full h-full object-cover opacity-80"/>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium text-brand-800">40代 経営者</p>
+                                        <p className="text-xs text-brand-400 mt-1">ビジネスコーチング受講</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Flow Component
+        const Flow = () => {
+            return (
+                <section className="py-24 bg-brand-50">
+                    <div className="container mx-auto px-6 max-w-4xl">
+                        <div className="text-center mb-20 fade-up">
+                            <h3 className="text-2xl md:text-3xl font-light text-brand-800">ご利用の流れ</h3>
+                        </div>
+                        
+                        <div className="space-y-4 relative">
+                            {/* Vertical Line */}
+                            <div className="absolute left-6 top-4 bottom-4 w-px bg-brand-200 md:left-1/2 md:transform md:-translate-x-1/2"></div>
+
+                            {[
+                                { step: "01", title: "お問い合わせ", desc: "フォームよりお気軽にご連絡ください。" },
+                                { step: "02", title: "ヒアリング・日程調整", desc: "現状のお悩みをお伺いし、最適なプランと日程を調整します。" },
+                                { step: "03", title: "診断・セッション", desc: "オンラインまたは対面にて、エニアグラム診断とコーチングを行います。" },
+                                { step: "04", title: "フィードバック", desc: "あなただけの「取り扱い説明書」として今後の指針をご提案します。" }
+                            ].map((item, idx) => (
+                                <div key={idx} className="relative flex items-center md:justify-center fade-up" style={{transitionDelay: `${idx * 100}ms`}}>
+                                    <div className={`flex flex-col md:flex-row w-full ${idx % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
+                                        
+                                        {/* Content Area */}
+                                        <div className="ml-16 md:ml-0 md:w-1/2 md:px-12 py-4">
+                                            <div className={`bg-white p-6 rounded-sm shadow-sm border border-brand-100 relative ${idx % 2 === 0 ? 'md:text-left' : 'md:text-right'}`}>
+                                                {/* Arrow for Desktop */}
+                                                <div className={`hidden md:block absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-b border-l border-brand-100 transform rotate-45 ${idx % 2 === 0 ? '-left-2' : '-right-2 border-l-0 border-b-0 border-r border-t'}`}></div>
+                                                
+                                                <h4 className="text-lg font-medium text-brand-800 mb-2">{item.title}</h4>
+                                                <p className="text-sm text-brand-500 font-light">{item.desc}</p>
+                                            </div>
+                                        </div>
+
+                                        {/* Center Marker */}
+                                        <div className="absolute left-6 md:left-1/2 transform -translate-x-1/2 w-4 h-4 rounded-full bg-brand-300 border-4 border-brand-50 z-10"></div>
+                                        
+                                        {/* Empty Space for Balance */}
+                                        <div className="hidden md:block md:w-1/2"></div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // FAQ Component
+        const FAQ = () => {
+            return (
+                <section id="faq" className="py-24 bg-white">
+                    <div className="container mx-auto px-6 max-w-3xl">
+                        <div className="text-center mb-16 fade-up">
+                            <h3 className="text-2xl md:text-3xl font-light text-brand-800">よくある質問</h3>
+                        </div>
+
+                        <div className="space-y-4">
+                            {[
+                                { q: "エニアグラムについては全く知識がなくても大丈夫ですか？", a: "はい、全く問題ありません。基礎から丁寧にご説明し、あなたのタイプを一緒に探っていきますのでご安心ください。" },
+                                { q: "オンライン（Zoom等）でも受けられますか？", a: "はい、現在はオンラインセッションをメインに行っております。全国どこからでも受講可能です。" },
+                                { q: "企業研修として依頼することは可能ですか？", a: "可能です。チームビルディングやリーダーシップ研修など、組織の課題に合わせたプログラムをご提案します。" }
+                            ].map((item, idx) => (
+                                <div key={idx} className="bg-brand-50/50 p-8 rounded-sm fade-up delay-100 hover:bg-brand-50 transition-colors">
+                                    <h5 className="font-medium text-brand-800 mb-4 flex items-start">
+                                        <span className="text-brand-300 mr-4 font-serif italic text-xl">Q.</span>
+                                        <span className="mt-0.5">{item.q}</span>
+                                    </h5>
+                                    <p className="text-brand-500 text-sm font-light leading-relaxed pl-9 border-l border-brand-200 ml-2">
+                                        {item.a}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Footer & CTA Component
+        const Footer = () => {
+            return (
+                <footer id="contact" className="bg-gradient-to-b from-white to-brand-50 pt-24 pb-12 border-t border-brand-100">
+                    <div className="container mx-auto px-6 text-center">
+                        <div className="max-w-3xl mx-auto mb-24 fade-up">
+                            <h2 className="text-3xl md:text-4xl font-light text-brand-800 mb-8 leading-snug">
+                                自分を知ることは、<br/>
+                                未来を変える第一歩。
+                            </h2>
+                            <p className="text-brand-500 mb-12 font-light leading-loose">
+                                ひとりで抱え込まず、まずはあなたのことを聞かせてください。<br/>
+                                あなたの強みが輝く場所へ、一緒に進んでいきましょう。
+                            </p>
+                            <a href="#" className="inline-block bg-brand-800 text-white px-12 py-4 rounded-full tracking-widest hover:bg-brand-600 transition-colors shadow-xl shadow-brand-200/50 transform hover:-translate-y-1 duration-300">
+                                問い合わせてみる
+                            </a>
+                        </div>
+
+                        <div className="flex flex-col items-center pt-10 border-t border-brand-200/50">
+                            <div className="text-2xl font-light tracking-widest text-brand-800 mb-8">
+                                Eri Enneagram<span className="text-brand-300">.</span>
+                            </div>
+                            <div className="flex space-x-8 mb-8">
+                                <a href="https://www.instagram.com/eri.enneagram.coach/" target="_blank" rel="noopener noreferrer" className="text-brand-400 hover:text-brand-800 transition-colors text-2xl transform hover:scale-110 duration-300">
+                                    <i className="fab fa-instagram"></i>
+                                </a>
+                                <a href="#" className="text-brand-400 hover:text-brand-800 transition-colors text-2xl transform hover:scale-110 duration-300">
+                                    <i className="fab fa-twitter"></i>
+                                </a>
+                            </div>
+                            <p className="text-xs text-brand-400 tracking-wider font-light">
+                                &copy; {new Date().getFullYear()} Eri Enneagram Coach. All Rights Reserved.
+                            </p>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        // Main App
+        const App = () => {
+            useScrollReveal();
+
+            return (
+                <div className="antialiased overflow-hidden selection:bg-brand-100 selection:text-brand-800">
+                    <Header />
+                    <main>
+                        <Hero />
+                        <Empathy />
+                        <Solution />
+                        <Features />
+                        <Testimonials />
+                        <Flow />
+                        <FAQ />
+                    </main>
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
